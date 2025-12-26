@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recommendations - Music Tinder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .recommendations-container {
+            max-width: 1200px;
+            margin: 50px auto;
+            padding: 20px;
+        }
+        .header-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        .song-item {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        .song-item:hover {
+            transform: translateX(10px);
+        }
+        .song-item img {
+            width: 80px;
+            height: 80px;
+            border-radius: 10px;
+            object-fit: cover;
+        }
+        .mood-badge {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-left: 10px;
+        }
+        .mood-happy { background: #ffc107; color: #000; }
+        .mood-sad { background: #6c757d; color: #fff; }
+        .mood-energetic { background: #dc3545; color: #fff; }
+        .mood-calm { background: #17a2b8; color: #fff; }
+        .mood-romantic { background: #e83e8c; color: #fff; }
+        .mood-mixed { background: #6f42c1; color: #fff; }
+    </style>
+</head>
+<body>
+    <div class="recommendations-container">
+        <div class="header-card text-center">
+            <h1><i class="bi bi-stars"></i> Your Music Recommendations</h1>
+            <p id="recommendationReason" class="text-muted">Loading recommendations...</p>
+            <button class="btn btn-primary mt-3" onclick="loadRecommendations()">
+                <i class="bi bi-arrow-clockwise"></i> Refresh Recommendations
+            </button>
+        </div>
+
+        <div id="recommendationsList"></div>
+    </div>
+
+    <script>
+        const userId = [[${userId}]];
+
+        async function loadRecommendations() {
+            try {
+                const response = await fetch(`/api/recommendations/user/${userId}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    displayRecommendations(data);
+                } else {
+                    document.getElementById('recommendationsList').innerHTML = 
+                        '<div class="text-center text-white"><h3>Error loading recommendations</h3></div>';
+                }
+            } catch (error) {
+                console.error('Error loading recommendations:', error);
+            }
+        }
+
+        function displayRecommendations(data) {
+            const reasonEl = document.getElementById('recommendationReason');
+            reasonEl.textContent = data.reason || 'Based on your music taste';
+
+            if (data.mood) {
+                const moodBadge = `<span class="mood-badge mood-${data.mood}">${data.mood}</span>`;
+                reasonEl.innerHTML += moodBadge;
+            }
+
+            const listEl = document.getElementById('recommendationsList');
+            
+            if (!data.recommendedSongs || data.recommendedSongs.length === 0) {
+                listEl.innerHTML = '<div class="text-center text-white"><h3>No recommendations yet. Start swiping!</h3></div>';
+                return;
+            }
+
+            listEl.innerHTML = data.recommendedSongs.map(song => `
+                <div class="song-item">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <img src="${song.coverUrl || 'https://via.placeholder.com/80'}" alt="Cover">
+                        </div>
+                        <div class="col">
+                            <h5 class="mb-1">${song.title || 'Unknown'}</h5>
+                            <p class="text-muted mb-1">${song.artist || 'Unknown Artist'}</p>
+                            <small class="text-muted">${song.album || ''} ${song.genre ? '• ' + song.genre : ''}</small>
+                        </div>
+                        <div class="col-auto">
+                            ${song.matchPercentage ? `<span class="badge bg-success">${Math.round(song.matchPercentage)}% Match</span>` : ''}
+                            ${song.previewUrl ? `<audio controls style="width: 200px; margin-top: 10px;"><source src="${song.previewUrl}" type="audio/mpeg"></audio>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Load recommendations on page load
+        loadRecommendations();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

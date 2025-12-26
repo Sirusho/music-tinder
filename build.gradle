@@ -1,0 +1,53 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '3.2.0'
+	id 'io.spring.dependency-management' version '1.1.5'
+}
+
+group = 'am.iunetworks'
+version = '0.0.1-SNAPSHOT'
+description = 'music-tinder'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+	maven { url 'https://repo.spring.io/milestone' } // For Spring AI
+}
+
+dependencies {
+	// Spring Boot Starters
+	implementation 'org.springframework.boot:spring-boot-starter-web'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-thymeleaf'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	
+	// Spring AI for recommendations (using OpenAI or Ollama) - Optional
+	// Uncomment and configure in application.properties if you want AI features
+	// implementation 'org.springframework.ai:spring-ai-openai-spring-boot-starter:0.8.1'
+	
+	// Database (H2 for development, easy to switch to PostgreSQL)
+	runtimeOnly 'com.h2database:h2'
+	
+	// HTTP Client for API calls
+	implementation 'org.springframework.boot:spring-boot-starter-webflux'
+	
+	// JSON processing
+	implementation 'com.fasterxml.jackson.core:jackson-databind'
+	
+	// Lombok for cleaner code
+	compileOnly 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok'
+	
+	// Testing
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+}

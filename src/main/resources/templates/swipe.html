@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swipe - Music Tinder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .swipe-container {
+            max-width: 500px;
+            margin: 50px auto;
+            position: relative;
+        }
+        .song-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            text-align: center;
+            position: relative;
+            transition: transform 0.3s;
+        }
+        .song-card img {
+            width: 100%;
+            border-radius: 15px;
+            margin-bottom: 20px;
+        }
+        .song-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .song-artist {
+            font-size: 1.2rem;
+            color: #666;
+            margin-bottom: 20px;
+        }
+        .match-badge {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #28a745;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+        }
+        .action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 30px;
+        }
+        .btn-action {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .btn-action:hover {
+            transform: scale(1.1);
+        }
+        .btn-like {
+            background: #28a745;
+            color: white;
+        }
+        .btn-dislike {
+            background: #dc3545;
+            color: white;
+        }
+        .no-songs {
+            text-align: center;
+            color: white;
+            padding: 50px;
+        }
+        .stats {
+            background: rgba(255,255,255,0.2);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="swipe-container">
+            <div class="stats text-center mb-4">
+                <h5><i class="bi bi-music-note-list"></i> Music Discovery</h5>
+                <p class="mb-0">Swipe right to like, left to skip</p>
+            </div>
+
+            <div id="songCard" class="song-card" th:if="${userId}">
+                <div class="match-badge" id="matchBadge" style="display: none;">
+                    <i class="bi bi-heart-fill"></i> <span id="matchPercent">0%</span> Match
+                </div>
+                <img id="coverImage" src="https://via.placeholder.com/400" alt="Album Cover">
+                <div class="song-title" id="songTitle">Loading...</div>
+                <div class="song-artist" id="songArtist">Please wait</div>
+                <div id="songAlbum" class="text-muted mb-3"></div>
+                
+                <audio id="previewAudio" controls class="w-100 mb-3" style="display: none;">
+                    <source id="previewSource" src="" type="audio/mpeg">
+                </audio>
+
+                <div class="action-buttons">
+                    <button class="btn btn-dislike btn-action" onclick="swipe(false)">
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+                    <button class="btn btn-like btn-action" onclick="swipe(true)">
+                        <i class="bi bi-heart-fill"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div id="noSongs" class="no-songs" style="display: none;">
+                <h2><i class="bi bi-inbox"></i></h2>
+                <h3>No more songs!</h3>
+                <p>Check out your recommendations or search for more music.</p>
+                <a th:href="@{/recommendations}" class="btn btn-light mt-3">
+                    <i class="bi bi-stars"></i> Get Recommendations
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const userId = [[${userId}]];
+        let currentSong = null;
+
+        async function loadNextSong() {
+            try {
+                const response = await fetch(`/api/music/next/${userId}`);
+                if (response.ok) {
+                    currentSong = await response.json();
+                    displaySong(currentSong);
+                } else {
+                    document.getElementById('songCard').style.display = 'none';
+                    document.getElementById('noSongs').style.display = 'block';
+                }
+            } catch (error) {
+                console.error('Error loading song:', error);
+            }
+        }
+
+        function displaySong(song) {
+            document.getElementById('songTitle').textContent = song.title || 'Unknown Title';
+            document.getElementById('songArtist').textContent = song.artist || 'Unknown Artist';
+            document.getElementById('songAlbum').textContent = song.album || '';
+            document.getElementById('coverImage').src = song.coverUrl || 'https://via.placeholder.com/400';
+            
+            if (song.matchPercentage) {
+                document.getElementById('matchPercent').textContent = Math.round(song.matchPercentage) + '%';
+                document.getElementById('matchBadge').style.display = 'block';
+            }
+
+            const audio = document.getElementById('previewAudio');
+            const source = document.getElementById('previewSource');
+            if (song.previewUrl) {
+                source.src = song.previewUrl;
+                audio.load();
+                audio.style.display = 'block';
+            } else {
+                audio.style.display = 'none';
+            }
+        }
+
+        async function swipe(liked) {
+            if (!currentSong) return;
+
+            try {
+                const response = await fetch('/api/swipe', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `userId=${userId}&songId=${currentSong.id}&liked=${liked}`
+                });
+
+                if (response.ok) {
+                    // Add visual feedback
+                    const card = document.getElementById('songCard');
+                    card.style.transform = liked ? 'translateX(100px) rotate(10deg)' : 'translateX(-100px) rotate(-10deg)';
+                    card.style.opacity = '0';
+                    
+                    setTimeout(() => {
+                        card.style.transform = '';
+                        card.style.opacity = '1';
+                        loadNextSong();
+                    }, 300);
+                }
+            } catch (error) {
+                console.error('Error swiping:', error);
+            }
+        }
+
+        // Load first song on page load
+        loadNextSong();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+
