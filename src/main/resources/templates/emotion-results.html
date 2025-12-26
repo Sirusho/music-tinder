@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Music Mood - Music Tinder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px 0;
+        }
+        .results-container {
+            max-width: 1200px;
+            margin: 30px auto;
+        }
+        .emotion-badge {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        .emotion-title {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .emotion-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+        .section-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        .song-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+            transition: background 0.3s;
+        }
+        .song-item:hover {
+            background: #f8f9fa;
+        }
+        .song-item:last-child {
+            border-bottom: none;
+        }
+        .song-cover {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            object-fit: cover;
+            margin-right: 15px;
+        }
+        .song-info {
+            flex: 1;
+        }
+        .song-title {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .song-artist {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        .user-item {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .user-item:last-child {
+            border-bottom: none;
+        }
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-right: 15px;
+        }
+        .user-info {
+            flex: 1;
+        }
+        .user-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        .user-email {
+            color: #666;
+            font-size: 0.9rem;
+        }
+        .action-buttons {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .btn-action {
+            padding: 12px 30px;
+            margin: 10px;
+            border-radius: 50px;
+        }
+    </style>
+</head>
+<body>
+    <div class="results-container">
+        <div class="emotion-badge">
+            <div class="emotion-icon" th:text="${emotion == 'happy' ? '😊' : (emotion == 'sad' ? '😢' : (emotion == 'energetic' ? '⚡' : (emotion == 'calm' ? '🧘' : (emotion == 'romantic' ? '💕' : '🌙'))))}"></div>
+            <h1 class="emotion-title" th:text="${emotion}"></h1>
+            <p class="text-muted">This is your current music mood!</p>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-8">
+                <div class="section-card">
+                    <h2 class="section-title">
+                        <i class="bi bi-music-note-list"></i> Recommended Songs for You
+                    </h2>
+                    <div th:if="${songs.isEmpty()}" class="text-center text-muted py-4">
+                        <p>No songs found. Try again later!</p>
+                    </div>
+                    <div th:unless="${songs.isEmpty()}">
+                        <div class="song-item" th:each="song : ${songs}">
+                            <img th:src="${song.coverUrl != null ? song.coverUrl : '/placeholder-album.png'}" 
+                                 th:alt="${song.title}" 
+                                 class="song-cover"
+                                 onerror="this.src='https://via.placeholder.com/60'">
+                            <div class="song-info">
+                                <div class="song-title" th:text="${song.title}"></div>
+                                <div class="song-artist" th:text="${song.artist}"></div>
+                            </div>
+                            <a th:href="${song.deezerUrl}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-box-arrow-up-right"></i> Listen
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-4">
+                <div class="section-card">
+                    <h2 class="section-title">
+                        <i class="bi bi-people"></i> Similar Music Taste
+                    </h2>
+                    <div th:if="${similarUsers.isEmpty()}" class="text-center text-muted py-4">
+                        <p>No similar users found yet. Be the first!</p>
+                    </div>
+                    <div th:unless="${similarUsers.isEmpty()}">
+                        <div class="user-item" th:each="user : ${similarUsers}">
+                            <div class="user-avatar" th:text="${user.username.substring(0, 1).toUpperCase()}"></div>
+                            <div class="user-info">
+                                <div class="user-name" th:text="${user.username}"></div>
+                                <div class="user-email" th:text="${user.email}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="action-buttons">
+            <a th:href="@{/swipe(userId=${userId})}" class="btn btn-light btn-action">
+                <i class="bi bi-play-circle"></i> Start Swiping
+            </a>
+            <a th:href="@{/recommendations(userId=${userId})}" class="btn btn-outline-light btn-action">
+                <i class="bi bi-stars"></i> More Recommendations
+            </a>
+            <a th:href="@{/emotion-test(userId=${userId})}" class="btn btn-outline-light btn-action">
+                <i class="bi bi-arrow-clockwise"></i> Retake Test
+            </a>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
+

@@ -22,6 +22,7 @@ public class SwipeService {
     private final SwipeRepository swipeRepository;
     private final UserRepository userRepository;
     private final SongRepository songRepository;
+    private final DeezerService deezerService;
     
     /**
      * Record a swipe (like or dislike)
@@ -53,9 +54,31 @@ public class SwipeService {
     
     /**
      * Get next song to swipe on
+     * If no songs available, automatically fetch trending songs from Deezer
      */
     public Optional<Song> getNextSong(Long userId) {
         List<Song> unswiped = songRepository.findUnswipedSongsForUser(userId);
+        
+        // If no unswiped songs, try to fetch new songs from Deezer
+        if (unswiped.isEmpty()) {
+            log.info("No unswiped songs found, fetching trending songs from Deezer...");
+            List<Song> trendingSongs = deezerService.getTrendingSongs(50);
+            
+            if (trendingSongs.isEmpty()) {
+                // Try alternative: search for popular artists
+                trendingSongs = deezerService.searchSongs("The Weeknd", 20);
+                if (trendingSongs.isEmpty()) {
+                    trendingSongs = deezerService.searchSongs("Ed Sheeran", 20);
+                }
+                if (trendingSongs.isEmpty()) {
+                    trendingSongs = deezerService.searchSongs("Taylor Swift", 20);
+                }
+            }
+            
+            // Now get unswiped songs again
+            unswiped = songRepository.findUnswipedSongsForUser(userId);
+        }
+        
         if (unswiped.isEmpty()) {
             return Optional.empty();
         }

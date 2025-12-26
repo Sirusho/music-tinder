@@ -16,13 +16,29 @@ A Tinder-like music discovery application built with Java Spring Boot, featuring
 
 ### Prerequisites
 - Java 21
-- Gradle
+- Gradle (or use included Gradle Wrapper)
 - (Optional) Last.fm API key for enhanced features
 - (Optional) OpenAI API key or Ollama for AI recommendations
 
+> 📖 **Detailed instructions**: See [HOW_TO_RUN.md](HOW_TO_RUN.md) for complete setup guide and troubleshooting
+
+### Quick Run
+
+**Windows:**
+```bash
+gradlew.bat bootRun
+```
+
+**Linux/Mac:**
+```bash
+./gradlew bootRun
+```
+
+Then open: http://localhost:8080
+
 ### Setup
 
-1. **Clone and navigate to the project**
+1. **Navigate to the project**
    ```bash
    cd music-tinder
    ```

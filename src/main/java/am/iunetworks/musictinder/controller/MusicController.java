@@ -65,6 +65,13 @@ public class MusicController {
                 .orElse(ResponseEntity.notFound().build());
     }
     
+    @GetMapping("/test-deezer")
+    public ResponseEntity<String> testDeezer() {
+        List<Song> songs = deezerService.searchSongs("The Weeknd", 3);
+        return ResponseEntity.ok("Found " + songs.size() + " songs. First: " + 
+            (songs.isEmpty() ? "None" : songs.get(0).getTitle()));
+    }
+    
     private SongDTO toDTO(Song song) {
         SongDTO dto = new SongDTO();
         dto.setId(song.getId());

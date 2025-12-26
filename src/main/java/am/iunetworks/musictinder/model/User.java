@@ -27,6 +27,8 @@ public class User {
     
     private String preferredGenres; // Comma-separated genres
     
+    private String detectedEmotion; // Emotion detected from first sight test
+    
     private LocalDateTime createdAt;
     
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
